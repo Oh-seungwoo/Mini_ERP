@@ -1,24 +1,29 @@
-import { useMemo, useState } from 'react';
-import { Check, Download, Loader2, Search } from 'lucide-react';
+import { useMemo, useState } from "react";
+import { Check, Download, Loader2, MapPin, Search } from "lucide-react";
 import {
   exportItemsToCsv,
   formatKoreanAmount,
   formatPyeong,
-} from '../utils/formatters';
+} from "../utils/formatters";
 
-const STATUS_OPTIONS = ['검토중', '매입확정', '보류'];
-const FILTER_OPTIONS = ['전체', '검토중', '매입확정', '보류'];
+const STATUS_OPTIONS = ["검토중", "매입확정", "보류"];
+const FILTER_OPTIONS = ["전체", "검토중", "매입확정", "보류"];
 
 function getStatusClass(status) {
-  if (status === '매입확정') return 'status-confirmed';
-  if (status === '보류') return 'status-hold';
-  return 'status-review';
+  if (status === "매입확정") return "status-confirmed";
+  if (status === "보류") return "status-hold";
+  return "status-review";
 }
 
-export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateItem }) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('전체');
-  const [sortKey, setSortKey] = useState('id-asc');
+export default function PropertyTable({
+  items,
+  extraCostRate = 0.13,
+  onUpdateItem,
+  onSelectMap,
+}) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("전체");
+  const [sortKey, setSortKey] = useState("id-asc");
   const [drafts, setDrafts] = useState({});
   const [savingId, setSavingId] = useState(null);
 
@@ -39,45 +44,56 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
 
     const filtered = items.filter((item) => {
       const matchesStatus =
-        statusFilter === '전체' || item.status === statusFilter;
+        statusFilter === "전체" || item.status === statusFilter;
       if (!matchesStatus) return false;
 
       if (!q) return true;
       return (
-        String(item.aptNm || '').toLowerCase().includes(q) ||
-        String(item.umdNm || '').toLowerCase().includes(q) ||
-        String(item.id || '').toLowerCase().includes(q)
+        String(item.aptNm || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(item.umdNm || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(item.id || "")
+          .toLowerCase()
+          .includes(q)
       );
     });
 
     return [...filtered].sort((a, b) => {
       switch (sortKey) {
-        case 'cost-desc':
+        case "cost-desc":
           return (Number(b.totalCost) || 0) - (Number(a.totalCost) || 0);
-        case 'cost-asc':
+        case "cost-asc":
           return (Number(a.totalCost) || 0) - (Number(b.totalCost) || 0);
-        case 'date-desc':
-          return String(b.dealDate || '').localeCompare(String(a.dealDate || ''));
-        case 'area-desc':
+        case "date-desc":
+          return String(b.dealDate || "").localeCompare(
+            String(a.dealDate || ""),
+          );
+        case "area-desc":
           return (Number(b.excluUseAr) || 0) - (Number(a.excluUseAr) || 0);
-        case 'id-asc':
+        case "id-asc":
         default:
-          return String(a.id || '').localeCompare(String(b.id || ''));
+          return String(a.id || "").localeCompare(String(b.id || ""));
       }
     });
   }, [items, searchQuery, statusFilter, sortKey]);
 
   const filteredTotalSum = useMemo(
     () =>
-      filteredItems.reduce((sum, item) => sum + (Number(item.totalCost) || 0), 0),
-    [filteredItems]
+      filteredItems.reduce(
+        (sum, item) => sum + (Number(item.totalCost) || 0),
+        0,
+      ),
+    [filteredItems],
   );
 
   function getRowDraft(item) {
     return (
       drafts[item.id] || {
-        status: item.status || '검토중',
-        memo: item.memo || '',
+        status: item.status || "검토중",
+        memo: item.memo || "",
       }
     );
   }
@@ -85,8 +101,8 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
   function updateRowDraft(item, field, value) {
     setDrafts((prev) => {
       const current = prev[item.id] || {
-        status: item.status || '검토중',
-        memo: item.memo || '',
+        status: item.status || "검토중",
+        memo: item.memo || "",
       };
       return {
         ...prev,
@@ -102,8 +118,8 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
     const draft = drafts[item.id];
     if (!draft) return false;
     return (
-      draft.status !== (item.status || '검토중') ||
-      draft.memo !== (item.memo || '')
+      draft.status !== (item.status || "검토중") ||
+      draft.memo !== (item.memo || "")
     );
   }
 
@@ -130,7 +146,7 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
 
   function handleExportCsv() {
     if (filteredItems.length === 0) return;
-    exportItemsToCsv(filteredItems, '부동산_매입예산_ERP');
+    exportItemsToCsv(filteredItems, "부동산_매입예산_ERP");
   }
 
   return (
@@ -139,7 +155,8 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
         <div className="panel-title-group">
           <h2 className="panel-title">매물별 매입 검토 및 예산 관리표</h2>
           <p className="panel-desc">
-            상태(검토중·매입확정·보류)와 검토 메모를 수정하고 저장하면 시트 및 상단 재무 지표에 즉시 반영됩니다.
+            상태(검토중·매입확정·보류)와 검토 메모를 수정하고 저장하면 시트 및
+            상단 재무 지표에 즉시 반영됩니다.
           </p>
         </div>
       </div>
@@ -159,13 +176,17 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
             />
           </div>
 
-          <div className="filter-pills" role="group" aria-label="검토 상태 필터">
+          <div
+            className="filter-pills"
+            role="group"
+            aria-label="검토 상태 필터"
+          >
             {FILTER_OPTIONS.map((opt) => (
               <button
                 key={opt}
                 type="button"
                 id={`filter-status-${opt}`}
-                className={`filter-pill ${statusFilter === opt ? 'is-active' : ''}`}
+                className={`filter-pill ${statusFilter === opt ? "is-active" : ""}`}
                 onClick={() => setStatusFilter(opt)}
               >
                 <span>{opt}</span>
@@ -237,10 +258,10 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
                 const dirty = isRowDirty(item);
                 const isSaving = savingId === item.id;
                 const rowClass = dirty
-                  ? 'is-dirty'
-                  : item.status === '매입확정'
-                  ? 'is-confirmed'
-                  : '';
+                  ? "is-dirty"
+                  : item.status === "매입확정"
+                    ? "is-confirmed"
+                    : "";
 
                 return (
                   <tr key={item.id} className={rowClass}>
@@ -249,7 +270,34 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
                     </td>
                     <td>
                       <div className="apt-cell">
-                        <span className="apt-name">{item.aptNm}</span>
+                        <button
+                          type="button"
+                          className="apt-name"
+                          onClick={() => onSelectMap?.(item)}
+                          title={`${item.aptNm} 위치 지도 보기`}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            padding: 0,
+                            margin: 0,
+                            textAlign: "left",
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "5px",
+                            textDecoration: "underline",
+                            textDecorationColor: "rgba(20, 33, 61, 0.28)",
+                            textUnderlineOffset: "3px",
+                          }}
+                        >
+                          <span>{item.aptNm}</span>
+                          <MapPin
+                            size={13}
+                            color="#b85d19"
+                            style={{ flexShrink: 0 }}
+                            aria-hidden="true"
+                          />
+                        </button>
                         <span className="apt-loc">
                           {item.umdNm} {item.jibun}
                         </span>
@@ -258,14 +306,18 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
                     <td>
                       <div className="spec-cell tabular-nums">
                         <span>
-                          {Number(item.excluUseAr).toFixed(2)}㎡ ({formatPyeong(item.excluUseAr)})
+                          {Number(item.excluUseAr).toFixed(2)}㎡ (
+                          {formatPyeong(item.excluUseAr)})
                         </span>
                         <span className="spec-sub">
                           {item.floor}층 · {item.buildYear}년 준공
                         </span>
                       </div>
                     </td>
-                    <td className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
+                    <td
+                      className="tabular-nums"
+                      style={{ whiteSpace: "nowrap" }}
+                    >
                       {item.dealDate}
                     </td>
                     <td className="align-right tabular-nums">
@@ -288,7 +340,7 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
                         className={`status-select ${getStatusClass(draft.status)}`}
                         value={draft.status}
                         onChange={(e) =>
-                          updateRowDraft(item, 'status', e.target.value)
+                          updateRowDraft(item, "status", e.target.value)
                         }
                         aria-label={`${item.aptNm} 검토 상태`}
                       >
@@ -306,10 +358,10 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
                         value={draft.memo}
                         placeholder="검토 의견 입력..."
                         onChange={(e) =>
-                          updateRowDraft(item, 'memo', e.target.value)
+                          updateRowDraft(item, "memo", e.target.value)
                         }
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter' && dirty) {
+                          if (e.key === "Enter" && dirty) {
                             handleSaveRow(item);
                           }
                         }}
@@ -318,14 +370,18 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
                     </td>
                     <td
                       className="tabular-nums"
-                      style={{ fontSize: 11.5, color: '#768092', whiteSpace: 'nowrap' }}
+                      style={{
+                        fontSize: 11.5,
+                        color: "#768092",
+                        whiteSpace: "nowrap",
+                      }}
                     >
-                      {item.updatedAt || '-'}
+                      {item.updatedAt || "-"}
                     </td>
                     <td className="align-center">
                       <button
                         type="button"
-                        className={`btn-row-save ${dirty ? 'is-ready' : ''}`}
+                        className={`btn-row-save ${dirty ? "is-ready" : ""}`}
                         disabled={!dirty || isSaving}
                         onClick={() => handleSaveRow(item)}
                       >
@@ -348,11 +404,12 @@ export default function PropertyTable({ items, extraCostRate = 0.13, onUpdateIte
       {/* 하단 요약 바 */}
       <div className="table-footer tabular-nums">
         <span>
-          표시 중 <strong>{filteredItems.length}건</strong> / 전체 {items.length}건
-          {statusFilter !== '전체' ? ` (필터: ${statusFilter})` : ''}
+          표시 중 <strong>{filteredItems.length}건</strong> / 전체{" "}
+          {items.length}건
+          {statusFilter !== "전체" ? ` (필터: ${statusFilter})` : ""}
         </span>
         <span>
-          현재 목록 총 매입 예상액 합계:{' '}
+          현재 목록 총 매입 예상액 합계:{" "}
           <strong>{formatKoreanAmount(filteredTotalSum)}</strong>
         </span>
       </div>
